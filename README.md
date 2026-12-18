@@ -60,6 +60,10 @@ Double-click **`run_hotkey.bat`** (or activate the venv and run `python hotkey_a
 
 **Changing the target:** press **Ctrl+Alt+Space** to cycle **Auto → Chat AI → Coding Agent**. The badge shows the current choice, and it is shown again while recording. Use *Coding Agent* when you are writing for Claude Code or similar, *Chat AI* for normal chat, and *Auto* to let it guess. The badge never takes keyboard focus, so pasting still goes where you were typing.
 
+**Settings:** press **Ctrl+Alt+S** for a small settings window where you choose the badge position (any corner or top/bottom center), turn the badge off, or turn beeps off. Choices are saved to `settings.json` (git-ignored).
+
+To quit, click the black window and press Ctrl+C.
+
 You can switch windows or monitors while recording. After you stop, stay on the target window until the final beep, because the paste goes to whichever window has focus. It cannot paste into windows running as administrator.
 
 ### Browser version
@@ -71,7 +75,8 @@ Double-click **`run.bat`**. A page opens at http://127.0.0.1:7860. Click the mic
 - **How prompts are written:** edit `SYSTEM_PROMPT` at the top of `app.py`.
 - **Words the speech model mishears** (names, jargon): add them to `my_words.txt`, one per line, then restart. Only add words that fail repeatedly.
 - **More accurate transcription:** set `WHISPER_MODEL = "small.en"` in `app.py` (slower, larger download).
-- **Hotkeys, targets, beeps on/off:** `HOTKEY`, `TARGET_HOTKEY`, `TARGETS`, `BEEPS` at the top of `hotkey_app.py`.
+- **Badge position, badge on/off, beeps on/off:** Ctrl+Alt+S in the running app (see above).
+- **Hotkey keys:** `HOTKEY`, `TARGET_HOTKEY`, `SETTINGS_HOTKEY` at the top of `hotkey_app.py`.
 - **Models:** `CLAUDE_MODEL` / `GEMINI_MODEL` in `.env`. Default is `claude-haiku-5-5` for speed; `claude-sonnet-5-5` is higher quality.
 - **Tests** (no mic or key needed): `python test_app.py`
 

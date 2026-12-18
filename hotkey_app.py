@@ -5,15 +5,18 @@ Run it (or double-click run_hotkey.bat) and leave the window open in the backgro
   Ctrl+Shift+Space  -> start recording, press again to stop. It then transcribes,
                        rewrites, and PASTES the prompt into whatever text box has focus.
   Ctrl+Alt+Space    -> cycle the target:  Auto -> Chat AI -> Coding Agent -> Auto ...
+  Ctrl+Alt+S        -> open the settings window (badge position, badge on/off, beeps)
 
-A small badge at the bottom of the screen shows what it is doing (recording, thinking,
-pasted). The badge never takes focus, so your paste always goes where you were typing.
+A small badge on screen shows what it is doing (recording, thinking, pasted). The badge never takes focus, so your paste always goes where you were typing.
 It never presses Enter. You read the prompt and send it yourself.
 Press Ctrl+C in this window to quit.
 """
 
 import ctypes
+import json
+import os
 import queue
+import signal
 import threading
 import time
 import tkinter as tk
@@ -30,11 +33,39 @@ import app  # reuses SYSTEM_PROMPT, the Claude/Gemini call, and Whisper from app
 # ---- settings you may want to change ----------------------------------------
 HOTKEY = "ctrl+shift+space"          # start / stop recording
 TARGET_HOTKEY = "ctrl+alt+space"     # cycle the target
+SETTINGS_HOTKEY = "ctrl+alt+s"       # open the settings window
 TARGETS = ["Auto", "Chat AI", "Coding Agent"]
-BEEPS = True                         # set False for silent (badge only)
 SAMPLE_RATE = 16000
 MIN_SECONDS = 0.6                    # ignore accidental taps
 # -----------------------------------------------------------------------------
+
+# Saved by the settings window (Ctrl+Alt+S) into settings.json next to this file.
+POSITIONS = ["Top left", "Top center", "Top right", "Bottom left", "Bottom center", "Bottom right"]
+DEFAULT_SETTINGS = {"show_badge": True, "position": "Bottom center", "beeps": True}
+SETTINGS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json")
+
+
+def load_settings():
+    s = dict(DEFAULT_SETTINGS)
+    try:
+        with open(SETTINGS_FILE, encoding="utf-8") as f:
+            saved = json.load(f)
+        if saved.get("position") in POSITIONS:
+            s["position"] = saved["position"]
+        for k in ("show_badge", "beeps"):
+            if isinstance(saved.get(k), bool):
+                s[k] = saved[k]
+    except (OSError, ValueError):
+        pass
+    return s
+
+
+def save_settings():
+    with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
+        json.dump(SETTINGS, f, indent=2)
+
+
+SETTINGS = load_settings()
 
 RED, AMBER, GREEN, BLUE = "#c62828", "#b26a00", "#2e7d32", "#1565c0"
 
@@ -101,6 +132,9 @@ class Overlay:
     def hide(self):
         self.q.put(("hide",))
 
+    def open_settings(self):
+        self.q.put(("settings",))
+
     # ---- runs on the tkinter thread only ----
     def _poll(self):
         try:
@@ -108,21 +142,30 @@ class Overlay:
                 msg = self.q.get_nowait()
                 if msg[0] == "show":
                     self._show(*msg[1:])
+                elif msg[0] == "settings":
+                    self._settings_window()
+                elif msg[0] == "quit":
+                    self.root.quit()
+                    return
                 else:
                     self._hide()
         except queue.Empty:
             pass
         self.root.after(50, self._poll)
 
-    def _show(self, text, color, ms):
+    def _show(self, text, color, ms, force=False):
+        if not SETTINGS["show_badge"] and not force:
+            return
         if self._hide_job:
             self.root.after_cancel(self._hide_job)
             self._hide_job = None
         self.label.config(text=text, bg=color)
         self.root.update_idletasks()
         w, h = self.label.winfo_reqwidth(), self.label.winfo_reqheight()
-        x = (self.root.winfo_screenwidth() - w) // 2
-        y = self.root.winfo_screenheight() - h - 110
+        sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        pos = SETTINGS["position"]
+        x = 40 if "left" in pos else sw - w - 40 if "right" in pos else (sw - w) // 2
+        y = 60 if pos.startswith("Top") else sh - h - 110
         self.root.geometry(f"{w}x{h}+{x}+{y}")
         self.root.deiconify()
         self.root.attributes("-topmost", True)
@@ -132,6 +175,54 @@ class Overlay:
     def _hide(self):
         self._hide_job = None
         self.root.withdraw()
+
+    def _settings_window(self):
+        from tkinter import ttk
+
+        if getattr(self, "_settings_win", None) and self._settings_win.winfo_exists():
+            self._settings_win.lift()
+            return
+        win = self._settings_win = tk.Toplevel(self.root)
+        win.title("Prompt Translator - settings")
+        win.attributes("-topmost", True)
+        win.resizable(False, False)
+        frm = ttk.Frame(win, padding=16)
+        frm.pack()
+
+        show_var = tk.BooleanVar(value=SETTINGS["show_badge"])
+        beep_var = tk.BooleanVar(value=SETTINGS["beeps"])
+        pos_var = tk.StringVar(value=SETTINGS["position"])
+
+        ttk.Checkbutton(frm, text="Show the on-screen badge", variable=show_var).grid(
+            row=0, column=0, columnspan=2, sticky="w", pady=(0, 8))
+        ttk.Label(frm, text="Badge position:").grid(row=1, column=0, sticky="w")
+        box = ttk.Combobox(frm, textvariable=pos_var, values=POSITIONS, state="readonly", width=16)
+        box.grid(row=1, column=1, padx=(8, 0), pady=(0, 8))
+        ttk.Checkbutton(frm, text="Play beeps", variable=beep_var).grid(
+            row=2, column=0, columnspan=2, sticky="w", pady=(0, 8))
+
+        def apply(_event=None, preview=True):
+            SETTINGS["show_badge"] = show_var.get()
+            SETTINGS["position"] = pos_var.get()
+            SETTINGS["beeps"] = beep_var.get()
+            if preview:
+                self._show("Badge preview", BLUE, 1500, force=True)
+
+        def save():
+            apply(preview=False)
+            save_settings()
+            win.destroy()
+
+        box.bind("<<ComboboxSelected>>", apply)
+        row = ttk.Frame(frm)
+        row.grid(row=3, column=0, columnspan=2, sticky="e")
+        ttk.Button(row, text="Save", command=save).pack(side="right")
+        ttk.Button(row, text="Cancel", command=lambda: (self._reload_settings(), win.destroy())).pack(
+            side="right", padx=(0, 8))
+        win.protocol("WM_DELETE_WINDOW", lambda: (self._reload_settings(), win.destroy()))
+
+    def _reload_settings(self):
+        SETTINGS.update(load_settings())
 
 
 def say(text, color, ms=None):
@@ -144,7 +235,7 @@ def say(text, color, ms=None):
 # =============================================================================
 def beep(freq, ms=120):
     """Play a short tone through your default speakers/headphones (non-blocking)."""
-    if not BEEPS:
+    if not SETTINGS["beeps"]:
         return
     try:
         t = np.linspace(0, ms / 1000, int(44100 * ms / 1000), endpoint=False)
@@ -259,7 +350,10 @@ def _load_model_then_ready():
     _ready = True
     beep(800, 100)
     say("Ready  ·  Ctrl+Shift+Space to record", GREEN, 2500)
-    print(f"Ready. {HOTKEY.upper()} = record/stop.  {TARGET_HOTKEY.upper()} = change target.  Ctrl+C here to quit.")
+    print(
+        f"Ready. {HOTKEY.upper()} = record/stop.  {TARGET_HOTKEY.upper()} = change target.  "
+        f"{SETTINGS_HOTKEY.upper()} = settings.  Ctrl+C here to quit."
+    )
 
 
 if __name__ == "__main__":
@@ -267,8 +361,14 @@ if __name__ == "__main__":
     OV = Overlay()
     keyboard.add_hotkey(HOTKEY, toggle)
     keyboard.add_hotkey(TARGET_HOTKEY, cycle_target)
+    keyboard.add_hotkey(SETTINGS_HOTKEY, OV.open_settings)
     threading.Thread(target=_load_model_then_ready, daemon=True).start()
+    # Ctrl+C inside a tkinter loop is unreliable, so turn it into a clean "quit" message.
+    signal.signal(signal.SIGINT, lambda *_: OV.q.put(("quit",)))
     try:
         OV.root.mainloop()  # the badge lives on this thread; hotkeys run on their own threads
     except KeyboardInterrupt:
         pass
+    finally:
+        keyboard.unhook_all()
+        print("\nStopped. You can close this window.")
