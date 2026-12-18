@@ -80,7 +80,7 @@ for _w in _load_words_file():
         VOCAB.append(_w)
 
 TARGET_CHOICES = ["Auto", "Chat AI", "Coding Agent"]
-WHISPER_MODEL = "base.en"  # try "small.en" for better accuracy (slower, bigger download)
+WHISPER_MODEL = "small.en"  # "base.en" is ~2x faster but mishears names and fast speech more
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_CLAUDE_MODEL = "claude-haiku-5-5"  # fast + cheap; use "claude-sonnet-5-5" for higher quality
 

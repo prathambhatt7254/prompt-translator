@@ -10,3 +10,6 @@ Roblox
 Roblox Studio
 MOBA
 Luau
+Hwei
+Ten Shadows
+League of Legends

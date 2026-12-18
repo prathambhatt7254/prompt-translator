@@ -37,6 +37,7 @@ SETTINGS_HOTKEY = "ctrl+alt+s"       # open the settings window
 TARGETS = ["Auto", "Chat AI", "Coding Agent"]
 SAMPLE_RATE = 16000
 MIN_SECONDS = 0.6                    # ignore accidental taps
+TAIL_SECONDS = 0.5                   # keep recording this long after you press stop
 # -----------------------------------------------------------------------------
 
 # Saved by the settings window (Ctrl+Alt+S) into settings.json next to this file.
@@ -273,6 +274,7 @@ def _start():
 def _stop():
     global _recording, _busy, _stream
     _recording = False
+    time.sleep(TAIL_SECONDS)  # keep listening briefly so the end of your last word isn't cut off
     _stream.stop()
     _stream.close()
     _stream = None
