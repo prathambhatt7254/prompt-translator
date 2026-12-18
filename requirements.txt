@@ -1,0 +1,10 @@
+anthropic>=0.40
+google-genai>=3.11,<4
+python-dotenv>=1.0
+faster-whisper>=1.2,<2
+# faster-whisper breaks with newer PyAV (av 19: "unexpected keyword argument 'metadata_errors'")
+av>=14,<17
+gradio>=6,<7
+keyboard>=0.13
+sounddevice>=0.5
+pyperclip>=1.9
