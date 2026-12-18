@@ -58,13 +58,26 @@ FEEDBACK: <ONE short sentence: what was vague or missing in how the user said it
 """
 
 # =============================================================================
-# MY WORDS  <-- add names/terms the speech model keeps mishearing (one per item).
+# MY WORDS  <-- names/terms the speech model keeps mishearing.
+# Add your own, one per line, in my_words.txt (next to this file). No code editing needed.
 # They are given to Whisper as hints AND to Claude so it fixes leftover mishearings.
 # =============================================================================
-VOCAB = [
-    "Mahoraga", "Megumi", "Jujutsu Kaisen", "Gojo", "Sukuna", "Roblox", "Roblox Studio",
-    "Claude", "Claude Code", "Gemini", "ChatGPT", "MOBA", "Luau", "Python",
-]
+VOCAB = ["Claude", "Claude Code", "Gemini", "ChatGPT"]  # built-in; the rest come from my_words.txt
+
+
+def _load_words_file():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "my_words.txt")
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = [ln.strip() for ln in f]
+    except OSError:
+        return []
+    return [ln for ln in lines if ln and not ln.startswith("#")]
+
+
+for _w in _load_words_file():
+    if _w.lower() not in (v.lower() for v in VOCAB):
+        VOCAB.append(_w)
 
 TARGET_CHOICES = ["Auto", "Chat AI", "Coding Agent"]
 WHISPER_MODEL = "base.en"  # try "small.en" for better accuracy (slower, bigger download)

@@ -1,0 +1,12 @@
+# My custom words: names and terms the speech model keeps getting wrong.
+# One per line. Lines starting with # are ignored. Save, then restart the app.
+# Only add words that fail repeatedly; a short list works best.
+Mahoraga
+Megumi
+Jujutsu Kaisen
+Gojo
+Sukuna
+Roblox
+Roblox Studio
+MOBA
+Luau

@@ -14,7 +14,7 @@ Windows 11 only for the hotkey version. The browser version should work anywhere
 |---|---|---|
 | How | Press **Ctrl+Shift+Space**, talk, press it again | Open a local page, click Record / Stop |
 | Output | Pasted into whatever text box has focus | Shown on the page with a copy button |
-| Extras | Beeps for start / stop / done | Editable transcript, target picker, "Redo with note" box |
+| Extras | On-screen status badge, beeps, hotkey to switch target | Editable transcript, target picker, "Redo with note" box |
 
 ## One-time setup (Windows 11, PowerShell)
 
@@ -54,9 +54,11 @@ Windows 11 only for the hotkey version. The browser version should work anywhere
 Double-click **`run_hotkey.bat`** (or activate the venv and run `python hotkey_app.py`). Wait for "Ready", then leave the window open or minimized.
 
 1. Click into the box you want the prompt in.
-2. Press **Ctrl+Shift+Space** (high beep) and talk.
-3. Press **Ctrl+Shift+Space** again (lower beep). After a few seconds a higher beep means the prompt was pasted.
+2. Press **Ctrl+Shift+Space** (high beep) and talk. A badge at the bottom of the screen shows **Recording**.
+3. Press **Ctrl+Shift+Space** again (lower beep, badge shows **Thinking**). After a few seconds a higher beep and a green **Pasted** badge mean the prompt was pasted.
 4. Read it, edit it, and press Enter yourself.
+
+**Changing the target:** press **Ctrl+Alt+Space** to cycle **Auto → Chat AI → Coding Agent**. The badge shows the current choice, and it is shown again while recording. Use *Coding Agent* when you are writing for Claude Code or similar, *Chat AI* for normal chat, and *Auto* to let it guess. The badge never takes keyboard focus, so pasting still goes where you were typing.
 
 You can switch windows or monitors while recording. After you stop, stay on the target window until the final beep, because the paste goes to whichever window has focus. It cannot paste into windows running as administrator.
 
@@ -67,9 +69,9 @@ Double-click **`run.bat`**. A page opens at http://127.0.0.1:7860. Click the mic
 ## Customizing
 
 - **How prompts are written:** edit `SYSTEM_PROMPT` at the top of `app.py`.
-- **Words the speech model mishears** (names, jargon): add them to `VOCAB` in `app.py`. Only add words that fail repeatedly.
+- **Words the speech model mishears** (names, jargon): add them to `my_words.txt`, one per line, then restart. Only add words that fail repeatedly.
 - **More accurate transcription:** set `WHISPER_MODEL = "small.en"` in `app.py` (slower, larger download).
-- **Hotkey / default target:** `HOTKEY` and `TARGET` at the top of `hotkey_app.py`.
+- **Hotkeys, targets, beeps on/off:** `HOTKEY`, `TARGET_HOTKEY`, `TARGETS`, `BEEPS` at the top of `hotkey_app.py`.
 - **Models:** `CLAUDE_MODEL` / `GEMINI_MODEL` in `.env`. Default is `claude-haiku-5-5` for speed; `claude-sonnet-5-5` is higher quality.
 - **Tests** (no mic or key needed): `python test_app.py`
 
